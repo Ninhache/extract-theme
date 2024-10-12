@@ -1,65 +1,38 @@
 import "./App.css";
 
-import { useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
 import { readFile } from "@tauri-apps/plugin-fs";
 import Button from "./components/button";
-
-// const matches = await getMatches();
-// console.log(matches);
-// if (matches.subcommand?.name === "image") {
-//   // `./your-app run $ARGS` was executed
-//   const args = matches.subcommand.matches.args;
-//   if (args.debug?.value === true) {
-//     // `./your-app run --debug` was executed
-//   }
-//   if (args.release?.value === true) {
-//     // `./your-app run --release` was executed
-//   }
-// }
+import { useImage } from "./contexts/ImageProvider";
+import LeftSide from "./LeftSide";
+import { createBlobURL, openFile } from "./lib/utils";
+import { DataContextProvider } from "./contexts/DataProvider";
 
 function App() {
-  const [imageSrc, setImageSrc] = useState<string | null>(null);
+  const { imageSrc, setImageState } = useImage();
 
-  // const [bla, setBla] = useState<string>();
-  // console.log("hello world 1");
-  // getMatches().then((matches) => {
-  //   console.log("hello world 2", matches);
-  //   // {args: {image: {value: null, occurrences: 0}}, subcommand: null}
-  //   const args = matches.args;
-  //   // @ts-ignore
-  //   console.log("matches.args.name === hello", args.image.value);
-  //   // @ts-ignore
-  //   setBla(`${args.image.value ?? "pas de valeur"}`);
-  // });
   const openFileDialog = async () => {
-    console.log("open");
-    const selectedFile = await open({
-      filters: [
-        {
-          name: "Image",
-          extensions: ["png", "jpg", "jpeg", "gif"],
-        },
-      ],
-    });
+    const selectedFile = await openFile("Image", "All");
 
     if (selectedFile) {
       const fileContent = await readFile(selectedFile);
-
-      const blob = new Blob([new Uint8Array(fileContent)], {
-        type: "image/png",
+      const imageURL = createBlobURL(fileContent, "image/png");
+      setImageState({
+        imageSrc: imageURL,
       });
-      const imageURL = URL.createObjectURL(blob);
-      setImageSrc(imageURL);
     }
   };
 
   return (
-    <div className="container">
-      <Button variant="primary" onClick={openFileDialog}>
-        Blabla:
-      </Button>
-      {imageSrc && <img src={imageSrc} alt="Selected" />}
+    <div>
+      {!imageSrc ? (
+        <Button variant="primary" onClick={openFileDialog}>
+          Select an image:
+        </Button>
+      ) : (
+        <DataContextProvider>
+          <LeftSide imageSrc={imageSrc} />
+        </DataContextProvider>
+      )}
     </div>
   );
 }
